@@ -1,0 +1,12 @@
+{
+  "transforms": [
+    {
+      "mode": "sql",
+      "include": "**/queries/*.sql",
+      "emitTemplate": "{{dir}}/../gen/{{name}}.queries.ts"
+    }
+  ],
+  "srcDir": "./src",
+  "failOnError": true,
+  "camelCaseColumnNames": false
+}
