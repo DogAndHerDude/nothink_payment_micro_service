@@ -2,13 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import type { Payment } from './payment.types';
-import { PaymentStatus } from './payment.types';
+import { Currency, PaymentStatus } from './payment.types';
 import { findByKey, save } from './gen/payments.queries';
 
 type CreatePaymentData = {
   idempotency_key: string;
   amount_cents: number;
-  currency: string;
+  currency: Currency;
   provider: string;
   user_id: number;
   subscription_id: number | null;
@@ -19,8 +19,15 @@ type CreatePaymentData = {
 export class PaymentsRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
-  async findByKey(userId: number, idempotencyKey: string): Promise<Payment | null> {
-    const [payment] = await findByKey.run({ userId, idempotencyKey }, this.pool);
+  async findByKey(
+    userId: number,
+    idempotencyKey: string,
+  ): Promise<Payment | null> {
+    const [payment] = await findByKey.run(
+      { userId, idempotencyKey },
+      this.pool,
+    );
+
     return payment ?? null;
   }
 
@@ -37,6 +44,7 @@ export class PaymentsRepository {
       },
       this.pool,
     );
+
     return payment;
   }
 }

@@ -1,3 +1,5 @@
+import type { ISaveResult } from './gen/payments.queries';
+
 export enum Currency {
   EUR = 'EUR',
   USD = 'USD',
@@ -8,4 +10,7 @@ export enum PaymentStatus {
   FAILED = 'failed',
 }
 
-export type { ISaveResult as Payment } from './gen/payments.queries';
+export type Payment = Omit<ISaveResult, 'currency' | 'status'> & {
+  currency: Currency;
+  status: PaymentStatus;
+};

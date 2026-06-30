@@ -19,7 +19,7 @@ export class SubscriptionsRepository {
 
   async findById(id: number): Promise<Subscription | null> {
     const [subscription] = await findById.run({ id }, this.pool);
-    return subscription ?? null;
+    return (subscription as Subscription) ?? null;
   }
 
   async save(data: CreateSubscriptionData): Promise<Subscription> {
@@ -33,6 +33,6 @@ export class SubscriptionsRepository {
       },
       this.pool,
     );
-    return subscription;
+    return subscription as Subscription;
   }
 }

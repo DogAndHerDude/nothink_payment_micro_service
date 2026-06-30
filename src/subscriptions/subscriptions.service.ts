@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { SubscriptionsRepository } from './subscriptions.repository';
 import type { Subscription } from './subscription.types';
 import type { CreateSubscriptionDto } from './dto/create-subscription.dto';
@@ -16,22 +17,58 @@ export class SubscriptionsService {
     private readonly paymentsService: PaymentsService,
     @Inject(PAYMENT_PROVIDERS)
     private readonly providers: Map<string, IPaymentProvider>,
+    @InjectPinoLogger(SubscriptionsService.name)
+    private readonly logger: PinoLogger,
   ) {}
 
   async create(
     dto: CreateSubscriptionDto,
     userId: number,
-  ): Promise<{ subscription: Subscription; payment: Payment; created: boolean }> {
-    const existingPayment = await this.paymentsService.findByKey(userId, dto.idempotencyKey);
-    if (existingPayment?.subscription_id != null) {
+  ): Promise<{
+    subscription: Subscription;
+    payment: Payment;
+    created: boolean;
+  }> {
+    const existingPayment = await this.paymentsService.findByKey(
+      userId,
+      dto.idempotencyKey,
+    );
+    if (existingPayment?.subscription_id) {
       const subscription = await this.subscriptionsRepository.findById(
         existingPayment.subscription_id,
       );
-      return { subscription: subscription!, payment: existingPayment, created: false };
+
+      this.logger.info(
+        {
+          userId,
+          idempotencyKey: dto.idempotencyKey,
+          subscriptionId: subscription!.id,
+        },
+        'Idempotent replay — returning existing subscription',
+      );
+
+      return {
+        subscription: subscription!,
+        payment: existingPayment,
+        created: false,
+      };
     }
 
     const provider = this.providers.get(dto.provider);
+
     if (!provider) throw new BadRequestException('Unknown provider');
+
+    this.logger.info(
+      {
+        userId,
+        provider: dto.provider,
+        subscriptionType: dto.subscriptionType,
+        lengthDays: dto.lengthDays,
+        amountCents: dto.amountCents,
+        currency: dto.currency,
+      },
+      'Creating subscription via provider',
+    );
 
     await provider.createSubscription({
       amountCents: dto.amountCents,
@@ -42,6 +79,7 @@ export class SubscriptionsService {
     });
 
     const renewDate = new Date();
+
     renewDate.setDate(renewDate.getDate() + dto.lengthDays);
 
     const subscription = await this.subscriptionsRepository.save({
@@ -59,6 +97,17 @@ export class SubscriptionsService {
       user_id: userId,
       subscription_id: subscription.id,
     });
+
+    this.logger.info(
+      {
+        userId,
+        subscriptionId: subscription.id,
+        paymentId: payment.id,
+        provider: payment.provider,
+        status: subscription.status,
+      },
+      'Subscription and initial payment created',
+    );
 
     return { subscription, payment, created: true };
   }

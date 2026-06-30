@@ -22,7 +22,8 @@ export class JwtCookieGuard implements CanActivate {
       .switchToHttp()
       .getRequest<Request & { user: User; cookies: Record<string, string> }>();
 
-    const token = req.cookies?.['access_token'];
+    const token: string | undefined = req.cookies?.['access_token'];
+
     if (!token) throw new UnauthorizedException();
 
     let payload: JwtPayload;

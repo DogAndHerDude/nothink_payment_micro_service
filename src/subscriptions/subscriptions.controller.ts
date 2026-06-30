@@ -17,10 +17,9 @@ export class SubscriptionsController {
     @CurrentUser() user: User,
     @Res() res: Response,
   ) {
-    const { subscription, payment, created } = await this.subscriptionsService.create(
-      dto,
-      user.id,
-    );
+    const { subscription, payment, created } =
+      await this.subscriptionsService.create(dto, user.id);
+
     res.status(created ? 201 : 200).json({ subscription, payment });
   }
 }

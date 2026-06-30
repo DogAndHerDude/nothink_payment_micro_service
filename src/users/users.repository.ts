@@ -10,11 +10,16 @@ export class UsersRepository {
 
   async findByEmail(email: string): Promise<User | null> {
     const [user] = await findByEmail.run({ email }, this.pool);
+
     return user ?? null;
   }
 
   async save(data: Pick<User, 'email' | 'name'>): Promise<User> {
-    const [user] = await save.run({ email: data.email, name: data.name }, this.pool);
+    const [user] = await save.run(
+      { email: data.email, name: data.name },
+      this.pool,
+    );
+
     return user;
   }
 }

@@ -17,7 +17,11 @@ export class PaymentsController {
     @CurrentUser() user: User,
     @Res() res: Response,
   ) {
-    const { data, created } = await this.paymentsService.createOneTime(dto, user.id);
+    const { data, created } = await this.paymentsService.createOneTime(
+      dto,
+      user.id,
+    );
+
     res.status(created ? 201 : 200).json(data);
   }
 }
