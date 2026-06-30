@@ -15,7 +15,14 @@ import { PaymentsModule } from '../payments/payments.module';
     ProvidersModule,
     AuthModule,
     PaymentsModule,
-    BullModule.registerQueue({ name: SUBSCRIPTIONS_QUEUE }),
+    BullModule.registerQueue({
+      name: SUBSCRIPTIONS_QUEUE,
+      defaultJobOptions: {
+        attempts: 5,
+        removeOnFail: false,
+        backoff: { type: 'exponential', delay: 1000 },
+      },
+    }),
   ],
   providers: [SubscriptionsRepository, SubscriptionsService, SubscriptionsConsumer],
   controllers: [SubscriptionsController],

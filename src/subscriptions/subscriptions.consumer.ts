@@ -1,4 +1,4 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { SubscriptionsRepository } from './subscriptions.repository';
@@ -34,5 +34,18 @@ export class SubscriptionsConsumer extends WorkerHost {
     );
 
     return subscription;
+  }
+
+  @OnWorkerEvent('failed')
+  onFailed(job: Job<UpdateSubscriptionJobData>, error: Error) {
+    this.logger.error(
+      {
+        subscriptionId: job.data.id,
+        attempt: job.attemptsMade,
+        maxAttempts: job.opts.attempts,
+        reason: error.message,
+      },
+      'Subscription update job failed',
+    );
   }
 }
