@@ -17,19 +17,19 @@ export class SubscriptionsConsumer extends WorkerHost {
   }
 
   async process(job: Job<UpdateSubscriptionJobData>): Promise<Subscription> {
-    const { id, ...updates } = job.data;
+    const { externalId, ...updates } = job.data;
 
-    this.logger.info({ subscriptionId: id, updates }, 'Processing subscription update');
+    this.logger.info({ externalId, updates }, 'Processing subscription update');
 
-    const subscription = await this.subscriptionsRepository.update(id, updates);
+    const subscription = await this.subscriptionsRepository.update(externalId, updates);
 
     if (!subscription) {
-      this.logger.warn({ subscriptionId: id }, 'Subscription not found');
-      throw new Error(`Subscription ${id} not found`);
+      this.logger.warn({ externalId }, 'Subscription not found');
+      throw new Error(`Subscription with external_id ${externalId} not found`);
     }
 
     this.logger.info(
-      { subscriptionId: id, status: subscription.status },
+      { externalId, subscriptionId: subscription.id, status: subscription.status },
       'Subscription updated',
     );
 
@@ -40,7 +40,7 @@ export class SubscriptionsConsumer extends WorkerHost {
   onFailed(job: Job<UpdateSubscriptionJobData>, error: Error) {
     this.logger.error(
       {
-        subscriptionId: job.data.id,
+        externalId: job.data.externalId,
         attempt: job.attemptsMade,
         maxAttempts: job.opts.attempts,
         reason: error.message,

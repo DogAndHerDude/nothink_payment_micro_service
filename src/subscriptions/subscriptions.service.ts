@@ -79,7 +79,7 @@ export class SubscriptionsService {
       'Creating subscription via provider',
     );
 
-    await provider.createSubscription({
+    const { providerSubscriptionId } = await provider.createSubscription({
       amountCents: dto.amountCents,
       currency: dto.currency,
       userId,
@@ -93,6 +93,7 @@ export class SubscriptionsService {
 
     const subscription = await this.subscriptionsRepository.save({
       user_id: userId,
+      external_id: providerSubscriptionId,
       subscription_type: dto.subscriptionType,
       length_days: dto.lengthDays,
       renew_date: renewDate.toISOString().split('T')[0],

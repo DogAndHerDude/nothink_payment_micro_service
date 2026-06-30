@@ -3,10 +3,11 @@ import type { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import type { Subscription } from './subscription.types';
 import { SubscriptionStatus } from './subscription.types';
-import { findById, save, update } from './gen/subscriptions.queries';
+import { findById, findByExternalId, save, update } from './gen/subscriptions.queries';
 
 type CreateSubscriptionData = {
   user_id: number;
+  external_id: string;
   subscription_type: string;
   length_days: number;
   renew_date: string;
@@ -22,10 +23,16 @@ export class SubscriptionsRepository {
     return (subscription as Subscription) ?? null;
   }
 
+  async findByExternalId(externalId: string): Promise<Subscription | null> {
+    const [subscription] = await findByExternalId.run({ externalId }, this.pool);
+    return (subscription as Subscription) ?? null;
+  }
+
   async save(data: CreateSubscriptionData): Promise<Subscription> {
     const [subscription] = await save.run(
       {
         userId: data.user_id,
+        externalId: data.external_id,
         subscriptionType: data.subscription_type,
         lengthDays: data.length_days,
         renewDate: data.renew_date,
@@ -37,7 +44,7 @@ export class SubscriptionsRepository {
   }
 
   async update(
-    id: number,
+    externalId: string,
     data: {
       subscriptionType?: string;
       lengthDays?: number;
@@ -47,7 +54,7 @@ export class SubscriptionsRepository {
   ): Promise<Subscription | null> {
     const [subscription] = await update.run(
       {
-        id,
+        externalId,
         subscriptionType: data.subscriptionType ?? null,
         lengthDays: data.lengthDays ?? null,
         renewDate: data.renewDate ?? null,

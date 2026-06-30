@@ -11,6 +11,7 @@ export interface IFindByIdParams {
 /** 'FindById' return type */
 export interface IFindByIdResult {
   created_at: Date;
+  external_id: string;
   id: number;
   length_days: number;
   renew_date: Date;
@@ -25,12 +26,12 @@ export interface IFindByIdQuery {
   result: IFindByIdResult;
 }
 
-const findByIdIR: any = {"usedParamSet":{"id":true},"params":[{"name":"id","required":false,"transform":{"type":"scalar"},"locs":[{"a":113,"b":115}]}],"statement":"SELECT id, user_id, subscription_type, length_days, renew_date, status, created_at\nFROM subscriptions\nWHERE id = :id"};
+const findByIdIR: any = {"usedParamSet":{"id":true},"params":[{"name":"id","required":false,"transform":{"type":"scalar"},"locs":[{"a":126,"b":128}]}],"statement":"SELECT id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at\nFROM subscriptions\nWHERE id = :id"};
 
 /**
  * Query generated from SQL:
  * ```
- * SELECT id, user_id, subscription_type, length_days, renew_date, status, created_at
+ * SELECT id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at
  * FROM subscriptions
  * WHERE id = :id
  * ```
@@ -38,8 +39,45 @@ const findByIdIR: any = {"usedParamSet":{"id":true},"params":[{"name":"id","requ
 export const findById = new PreparedQuery<IFindByIdParams,IFindByIdResult>(findByIdIR);
 
 
+/** 'FindByExternalId' parameters type */
+export interface IFindByExternalIdParams {
+  externalId?: string | null | void;
+}
+
+/** 'FindByExternalId' return type */
+export interface IFindByExternalIdResult {
+  created_at: Date;
+  external_id: string;
+  id: number;
+  length_days: number;
+  renew_date: Date;
+  status: string;
+  subscription_type: string;
+  user_id: number;
+}
+
+/** 'FindByExternalId' query type */
+export interface IFindByExternalIdQuery {
+  params: IFindByExternalIdParams;
+  result: IFindByExternalIdResult;
+}
+
+const findByExternalIdIR: any = {"usedParamSet":{"externalId":true},"params":[{"name":"externalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":135,"b":145}]}],"statement":"SELECT id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at\nFROM subscriptions\nWHERE external_id = :externalId"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at
+ * FROM subscriptions
+ * WHERE external_id = :externalId
+ * ```
+ */
+export const findByExternalId = new PreparedQuery<IFindByExternalIdParams,IFindByExternalIdResult>(findByExternalIdIR);
+
+
 /** 'Save' parameters type */
 export interface ISaveParams {
+  externalId?: string | null | void;
   lengthDays?: number | null | void;
   renewDate?: DateOrString | null | void;
   status?: string | null | void;
@@ -50,6 +88,7 @@ export interface ISaveParams {
 /** 'Save' return type */
 export interface ISaveResult {
   created_at: Date;
+  external_id: string;
   id: number;
   length_days: number;
   renew_date: Date;
@@ -64,14 +103,14 @@ export interface ISaveQuery {
   result: ISaveResult;
 }
 
-const saveIR: any = {"usedParamSet":{"userId":true,"subscriptionType":true,"lengthDays":true,"renewDate":true,"status":true},"params":[{"name":"userId","required":false,"transform":{"type":"scalar"},"locs":[{"a":96,"b":102}]},{"name":"subscriptionType","required":false,"transform":{"type":"scalar"},"locs":[{"a":105,"b":121}]},{"name":"lengthDays","required":false,"transform":{"type":"scalar"},"locs":[{"a":124,"b":134}]},{"name":"renewDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":137,"b":146}]},{"name":"status","required":false,"transform":{"type":"scalar"},"locs":[{"a":149,"b":155}]}],"statement":"INSERT INTO subscriptions (user_id, subscription_type, length_days, renew_date, status)\nVALUES (:userId, :subscriptionType, :lengthDays, :renewDate, :status)\nRETURNING id, user_id, subscription_type, length_days, renew_date, status, created_at"};
+const saveIR: any = {"usedParamSet":{"userId":true,"externalId":true,"subscriptionType":true,"lengthDays":true,"renewDate":true,"status":true},"params":[{"name":"userId","required":false,"transform":{"type":"scalar"},"locs":[{"a":109,"b":115}]},{"name":"externalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":118,"b":128}]},{"name":"subscriptionType","required":false,"transform":{"type":"scalar"},"locs":[{"a":131,"b":147}]},{"name":"lengthDays","required":false,"transform":{"type":"scalar"},"locs":[{"a":150,"b":160}]},{"name":"renewDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":163,"b":172}]},{"name":"status","required":false,"transform":{"type":"scalar"},"locs":[{"a":175,"b":181}]}],"statement":"INSERT INTO subscriptions (user_id, external_id, subscription_type, length_days, renew_date, status)\nVALUES (:userId, :externalId, :subscriptionType, :lengthDays, :renewDate, :status)\nRETURNING id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at"};
 
 /**
  * Query generated from SQL:
  * ```
- * INSERT INTO subscriptions (user_id, subscription_type, length_days, renew_date, status)
- * VALUES (:userId, :subscriptionType, :lengthDays, :renewDate, :status)
- * RETURNING id, user_id, subscription_type, length_days, renew_date, status, created_at
+ * INSERT INTO subscriptions (user_id, external_id, subscription_type, length_days, renew_date, status)
+ * VALUES (:userId, :externalId, :subscriptionType, :lengthDays, :renewDate, :status)
+ * RETURNING id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at
  * ```
  */
 export const save = new PreparedQuery<ISaveParams,ISaveResult>(saveIR);
@@ -79,7 +118,7 @@ export const save = new PreparedQuery<ISaveParams,ISaveResult>(saveIR);
 
 /** 'Update' parameters type */
 export interface IUpdateParams {
-  id?: number | null | void;
+  externalId?: string | null | void;
   lengthDays?: number | null | void;
   renewDate?: DateOrString | null | void;
   status?: string | null | void;
@@ -89,6 +128,7 @@ export interface IUpdateParams {
 /** 'Update' return type */
 export interface IUpdateResult {
   created_at: Date;
+  external_id: string;
   id: number;
   length_days: number;
   renew_date: Date;
@@ -103,7 +143,7 @@ export interface IUpdateQuery {
   result: IUpdateResult;
 }
 
-const updateIR: any = {"usedParamSet":{"subscriptionType":true,"lengthDays":true,"renewDate":true,"status":true,"id":true},"params":[{"name":"subscriptionType","required":false,"transform":{"type":"scalar"},"locs":[{"a":54,"b":70}]},{"name":"lengthDays","required":false,"transform":{"type":"scalar"},"locs":[{"a":126,"b":136}]},{"name":"renewDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":186,"b":195}]},{"name":"status","required":false,"transform":{"type":"scalar"},"locs":[{"a":244,"b":250}]},{"name":"id","required":false,"transform":{"type":"scalar"},"locs":[{"a":272,"b":274}]}],"statement":"UPDATE subscriptions\nSET subscription_type = COALESCE(:subscriptionType, subscription_type),\n    length_days       = COALESCE(:lengthDays, length_days),\n    renew_date        = COALESCE(:renewDate, renew_date),\n    status            = COALESCE(:status, status)\nWHERE id = :id\nRETURNING id, user_id, subscription_type, length_days, renew_date, status, created_at"};
+const updateIR: any = {"usedParamSet":{"subscriptionType":true,"lengthDays":true,"renewDate":true,"status":true,"externalId":true},"params":[{"name":"subscriptionType","required":false,"transform":{"type":"scalar"},"locs":[{"a":54,"b":70}]},{"name":"lengthDays","required":false,"transform":{"type":"scalar"},"locs":[{"a":126,"b":136}]},{"name":"renewDate","required":false,"transform":{"type":"scalar"},"locs":[{"a":186,"b":195}]},{"name":"status","required":false,"transform":{"type":"scalar"},"locs":[{"a":244,"b":250}]},{"name":"externalId","required":false,"transform":{"type":"scalar"},"locs":[{"a":281,"b":291}]}],"statement":"UPDATE subscriptions\nSET subscription_type = COALESCE(:subscriptionType, subscription_type),\n    length_days       = COALESCE(:lengthDays, length_days),\n    renew_date        = COALESCE(:renewDate, renew_date),\n    status            = COALESCE(:status, status)\nWHERE external_id = :externalId\nRETURNING id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at"};
 
 /**
  * Query generated from SQL:
@@ -113,8 +153,8 @@ const updateIR: any = {"usedParamSet":{"subscriptionType":true,"lengthDays":true
  *     length_days       = COALESCE(:lengthDays, length_days),
  *     renew_date        = COALESCE(:renewDate, renew_date),
  *     status            = COALESCE(:status, status)
- * WHERE id = :id
- * RETURNING id, user_id, subscription_type, length_days, renew_date, status, created_at
+ * WHERE external_id = :externalId
+ * RETURNING id, user_id, external_id, subscription_type, length_days, renew_date, status, created_at
  * ```
  */
 export const update = new PreparedQuery<IUpdateParams,IUpdateResult>(updateIR);

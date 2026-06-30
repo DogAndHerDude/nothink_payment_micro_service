@@ -20,7 +20,7 @@ export type CreateSubscriptionRequest = {
 };
 
 export type UpdateSubscriptionJobData = {
-  id: number;
+  externalId: string;
   subscriptionType?: string;
   lengthDays?: number;
   renewDate?: string;
