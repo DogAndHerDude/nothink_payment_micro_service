@@ -28,7 +28,7 @@ export class PaymentsRepository {
       this.pool,
     );
 
-    return payment ?? null;
+    return (payment as Payment) ?? null;
   }
 
   async save(data: CreatePaymentData): Promise<Payment> {
@@ -45,6 +45,6 @@ export class PaymentsRepository {
       this.pool,
     );
 
-    return payment;
+    return payment as Payment;
   }
 }

@@ -14,3 +14,10 @@ export type Payment = Omit<ISaveResult, 'currency' | 'status'> & {
   currency: Currency;
   status: PaymentStatus;
 };
+
+export type CreatePaymentRequest = {
+  idempotency_key: string;
+  provider: string;
+  amount_cents: number;
+  currency: string;
+};

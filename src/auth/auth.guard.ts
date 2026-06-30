@@ -1,39 +1,26 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
-import type { Request } from 'express';
-import { UsersService } from '../users/users.service';
-import type { User } from '../users/user.types';
+import { Metadata } from '@grpc/grpc-js';
 import type { JwtPayload } from './jwt-payload.interface';
 
 @Injectable()
-export class JwtCookieGuard implements CanActivate {
-  constructor(
-    private readonly jwtService: JwtService,
-    private readonly usersService: UsersService,
-  ) {}
+export class GrpcAuthGuard implements CanActivate {
+  constructor(private readonly jwtService: JwtService) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context
-      .switchToHttp()
-      .getRequest<Request & { user: User; cookies: Record<string, string> }>();
+  canActivate(context: ExecutionContext): boolean {
+    const metadata = context.switchToRpc().getContext<Metadata>();
+    const [token] = metadata.get('authorization');
 
-    const token: string | undefined = req.cookies?.['access_token'];
+    if (!token)
+      throw new RpcException({ code: 16, message: 'Unauthenticated' });
 
-    if (!token) throw new UnauthorizedException();
-
-    let payload: JwtPayload;
     try {
-      payload = this.jwtService.verify<JwtPayload>(token);
+      const payload = this.jwtService.verify<JwtPayload>(token as string);
+      metadata.set('x-user-id', String(parseInt(payload.sub, 10)));
+      return true;
     } catch {
-      throw new UnauthorizedException();
+      throw new RpcException({ code: 16, message: 'Unauthenticated' });
     }
-
-    req.user = await this.usersService.findOrCreate(payload);
-    return true;
   }
 }

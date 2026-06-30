@@ -3,11 +3,17 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import type { Payment } from './payment.types';
 import { Currency } from './payment.types';
 import { PaymentsRepository } from './payments.repository';
-import type { CreatePaymentDto } from './dto/create-payment.dto';
 import {
   PAYMENT_PROVIDERS,
   type IPaymentProvider,
 } from '../providers/payment-provider.interface';
+
+type CreatePaymentDto = {
+  idempotencyKey: string;
+  provider: string;
+  amountCents: number;
+  currency: Currency;
+};
 
 type CreateRecordParams = {
   idempotency_key: string;

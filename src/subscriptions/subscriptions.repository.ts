@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import type { Subscription } from './subscription.types';
 import { SubscriptionStatus } from './subscription.types';
-import { findById, save } from './gen/subscriptions.queries';
+import { findById, save, update } from './gen/subscriptions.queries';
 
 type CreateSubscriptionData = {
   user_id: number;
@@ -34,5 +34,27 @@ export class SubscriptionsRepository {
       this.pool,
     );
     return subscription as Subscription;
+  }
+
+  async update(
+    id: number,
+    data: {
+      subscriptionType?: string;
+      lengthDays?: number;
+      renewDate?: string;
+      status?: SubscriptionStatus;
+    },
+  ): Promise<Subscription | null> {
+    const [subscription] = await update.run(
+      {
+        id,
+        subscriptionType: data.subscriptionType ?? null,
+        lengthDays: data.lengthDays ?? null,
+        renewDate: data.renewDate ?? null,
+        status: data.status ?? null,
+      },
+      this.pool,
+    );
+    return (subscription as Subscription) ?? null;
   }
 }

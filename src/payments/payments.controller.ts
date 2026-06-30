@@ -1,27 +1,27 @@
-import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
-import type { Response } from 'express';
-import { JwtCookieGuard } from '../auth/auth.guard';
-import { CurrentUser } from '../auth/current-user.decorator';
-import type { User } from '../users/user.types';
-import { CreatePaymentDto } from './dto/create-payment.dto';
+import { Controller, UseGuards } from '@nestjs/common';
+import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcAuthGuard } from '../auth/auth.guard';
+import { CurrentUserId } from '../auth/current-user.decorator';
 import { PaymentsService } from './payments.service';
+import type { CreatePaymentRequest } from './payment.types';
+import { Currency } from './payment.types';
 
-@Controller('payments')
-@UseGuards(JwtCookieGuard)
+@Controller()
+@UseGuards(GrpcAuthGuard)
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  @Post()
-  async create(
-    @Body() dto: CreatePaymentDto,
-    @CurrentUser() user: User,
-    @Res() res: Response,
-  ) {
-    const { data, created } = await this.paymentsService.createOneTime(
-      dto,
-      user.id,
+  @GrpcMethod('PaymentsService', 'CreatePayment')
+  async createPayment(data: CreatePaymentRequest, @CurrentUserId() userId: number) {
+    const { data: payment } = await this.paymentsService.createOneTime(
+      {
+        idempotencyKey: data.idempotency_key,
+        provider: data.provider,
+        amountCents: data.amount_cents,
+        currency: data.currency as Currency,
+      },
+      userId,
     );
-
-    res.status(created ? 201 : 200).json(data);
+    return payment;
   }
 }

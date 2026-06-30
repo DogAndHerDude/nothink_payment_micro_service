@@ -1,25 +1,31 @@
-import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
-import type { Response } from 'express';
-import { JwtCookieGuard } from '../auth/auth.guard';
-import { CurrentUser } from '../auth/current-user.decorator';
-import type { User } from '../users/user.types';
-import { CreateSubscriptionDto } from './dto/create-subscription.dto';
+import { Controller, UseGuards } from '@nestjs/common';
+import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcAuthGuard } from '../auth/auth.guard';
+import { CurrentUserId } from '../auth/current-user.decorator';
 import { SubscriptionsService } from './subscriptions.service';
+import type { CreateSubscriptionRequest } from './subscription.types';
 
-@Controller('subscriptions')
-@UseGuards(JwtCookieGuard)
+@Controller()
+@UseGuards(GrpcAuthGuard)
 export class SubscriptionsController {
   constructor(private readonly subscriptionsService: SubscriptionsService) {}
 
-  @Post()
-  async create(
-    @Body() dto: CreateSubscriptionDto,
-    @CurrentUser() user: User,
-    @Res() res: Response,
+  @GrpcMethod('SubscriptionsService', 'CreateSubscription')
+  async createSubscription(
+    data: CreateSubscriptionRequest,
+    @CurrentUserId() userId: number,
   ) {
-    const { subscription, payment, created } =
-      await this.subscriptionsService.create(dto, user.id);
-
-    res.status(created ? 201 : 200).json({ subscription, payment });
+    const { subscription, payment } = await this.subscriptionsService.create(
+      {
+        idempotencyKey: data.idempotency_key,
+        provider: data.provider,
+        amountCents: data.amount_cents,
+        currency: data.currency,
+        subscriptionType: data.subscription_type,
+        lengthDays: data.length_days,
+      },
+      userId,
+    );
+    return { subscription, payment };
   }
 }

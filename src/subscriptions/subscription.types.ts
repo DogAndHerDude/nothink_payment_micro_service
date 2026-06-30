@@ -9,3 +9,20 @@ export enum SubscriptionStatus {
 export type Subscription = Omit<ISaveResult, 'status'> & {
   status: SubscriptionStatus;
 };
+
+export type CreateSubscriptionRequest = {
+  idempotency_key: string;
+  provider: string;
+  amount_cents: number;
+  currency: string;
+  subscription_type: string;
+  length_days: number;
+};
+
+export type UpdateSubscriptionJobData = {
+  id: number;
+  subscriptionType?: string;
+  lengthDays?: number;
+  renewDate?: string;
+  status?: SubscriptionStatus;
+};

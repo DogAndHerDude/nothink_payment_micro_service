@@ -2,13 +2,22 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { SubscriptionsRepository } from './subscriptions.repository';
 import type { Subscription } from './subscription.types';
-import type { CreateSubscriptionDto } from './dto/create-subscription.dto';
 import { PaymentsService } from '../payments/payments.service';
 import type { Payment } from '../payments/payment.types';
+import { Currency } from '../payments/payment.types';
 import {
   PAYMENT_PROVIDERS,
   type IPaymentProvider,
 } from '../providers/payment-provider.interface';
+
+type CreateSubscriptionDto = {
+  idempotencyKey: string;
+  provider: string;
+  amountCents: number;
+  currency: string;
+  subscriptionType: string;
+  lengthDays: number;
+};
 
 @Injectable()
 export class SubscriptionsService {
@@ -92,7 +101,7 @@ export class SubscriptionsService {
     const payment = await this.paymentsService.createRecord({
       idempotency_key: dto.idempotencyKey,
       amount_cents: dto.amountCents,
-      currency: dto.currency,
+      currency: dto.currency as Currency,
       provider: dto.provider,
       user_id: userId,
       subscription_id: subscription.id,
