@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CancelSubscriptionParams,
   ChargeParams,
   ChargeResult,
   IPaymentProvider,
+  ModifySubscriptionParams,
+  ModifySubscriptionResult,
   SubscriptionParams,
   SubscriptionResult,
 } from './payment-provider.interface';
@@ -13,12 +16,17 @@ export class StripeStubProvider implements IPaymentProvider {
     return { providerTransactionId: `stripe_${Date.now()}`, status: 'success' };
   }
 
-  async createSubscription(
-    _params: SubscriptionParams,
-  ): Promise<SubscriptionResult> {
+  async createSubscription(_params: SubscriptionParams): Promise<SubscriptionResult> {
     return {
       providerSubscriptionId: `stripe_sub_${Date.now()}`,
+      providerTransactionId: `stripe_txn_${Date.now()}`,
       status: 'success',
     };
   }
+
+  async modifySubscription(_params: ModifySubscriptionParams): Promise<ModifySubscriptionResult> {
+    return { providerTransactionId: `stripe_txn_${Date.now()}`, status: 'success' };
+  }
+
+  async cancelSubscription(_params: CancelSubscriptionParams): Promise<void> {}
 }

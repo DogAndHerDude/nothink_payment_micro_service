@@ -2,7 +2,10 @@ import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { SubscriptionsRepository } from './subscriptions.repository';
-import type { Subscription, UpdateSubscriptionJobData } from './subscription.types';
+import type {
+  Subscription,
+  UpdateSubscriptionJobData,
+} from './subscription.types';
 
 export const SUBSCRIPTIONS_QUEUE = 'subscriptions';
 
@@ -21,15 +24,23 @@ export class SubscriptionsConsumer extends WorkerHost {
 
     this.logger.info({ externalId, updates }, 'Processing subscription update');
 
-    const subscription = await this.subscriptionsRepository.update(externalId, updates);
+    const subscription = await this.subscriptionsRepository.update(
+      externalId,
+      updates,
+    );
 
     if (!subscription) {
       this.logger.warn({ externalId }, 'Subscription not found');
+
       throw new Error(`Subscription with external_id ${externalId} not found`);
     }
 
     this.logger.info(
-      { externalId, subscriptionId: subscription.id, status: subscription.status },
+      {
+        externalId,
+        subscriptionId: subscription.id,
+        status: subscription.status,
+      },
       'Subscription updated',
     );
 

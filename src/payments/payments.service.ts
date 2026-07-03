@@ -17,6 +17,7 @@ type CreatePaymentDto = {
 
 type CreateRecordParams = {
   idempotency_key: string;
+  external_id: string;
   amount_cents: number;
   currency: Currency;
   provider: string;
@@ -73,7 +74,7 @@ export class PaymentsService {
       'Charging provider for one-time payment',
     );
 
-    await provider.charge({
+    const { providerTransactionId } = await provider.charge({
       amountCents: dto.amountCents,
       currency: dto.currency,
       userId,
@@ -81,6 +82,7 @@ export class PaymentsService {
 
     const payment = await this.paymentsRepository.save({
       idempotency_key: dto.idempotencyKey,
+      external_id: providerTransactionId,
       amount_cents: dto.amountCents,
       currency: dto.currency,
       provider: dto.provider,
@@ -92,6 +94,7 @@ export class PaymentsService {
       {
         userId,
         paymentId: payment.id,
+        externalId: payment.external_id,
         provider: payment.provider,
         amountCents: payment.amount_cents,
         currency: payment.currency,

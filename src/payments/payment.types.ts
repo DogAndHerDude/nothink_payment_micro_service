@@ -21,3 +21,8 @@ export type CreatePaymentRequest = {
   amount_cents: number;
   currency: string;
 };
+
+export type UpdatePaymentJobData = {
+  externalId: string;
+  status?: PaymentStatus;
+};

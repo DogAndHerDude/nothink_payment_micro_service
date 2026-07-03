@@ -3,10 +3,11 @@ import type { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import type { Payment } from './payment.types';
 import { Currency, PaymentStatus } from './payment.types';
-import { findByKey, save } from './gen/payments.queries';
+import { findByKey, findByExternalId, save, update } from './gen/payments.queries';
 
 type CreatePaymentData = {
   idempotency_key: string;
+  external_id: string;
   amount_cents: number;
   currency: Currency;
   provider: string;
@@ -23,11 +24,12 @@ export class PaymentsRepository {
     userId: number,
     idempotencyKey: string,
   ): Promise<Payment | null> {
-    const [payment] = await findByKey.run(
-      { userId, idempotencyKey },
-      this.pool,
-    );
+    const [payment] = await findByKey.run({ userId, idempotencyKey }, this.pool);
+    return (payment as Payment) ?? null;
+  }
 
+  async findByExternalId(externalId: string): Promise<Payment | null> {
+    const [payment] = await findByExternalId.run({ externalId }, this.pool);
     return (payment as Payment) ?? null;
   }
 
@@ -37,6 +39,7 @@ export class PaymentsRepository {
         userId: data.user_id,
         subscriptionId: data.subscription_id,
         idempotencyKey: data.idempotency_key,
+        externalId: data.external_id,
         amountCents: data.amount_cents,
         currency: data.currency,
         provider: data.provider,
@@ -44,7 +47,20 @@ export class PaymentsRepository {
       },
       this.pool,
     );
-
     return payment as Payment;
+  }
+
+  async update(
+    externalId: string,
+    data: { status?: PaymentStatus },
+  ): Promise<Payment | null> {
+    const [payment] = await update.run(
+      {
+        externalId,
+        status: data.status ?? null,
+      },
+      this.pool,
+    );
+    return (payment as Payment) ?? null;
   }
 }

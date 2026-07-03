@@ -19,6 +19,21 @@ export type CreateSubscriptionRequest = {
   length_days: number;
 };
 
+export type ModifySubscriptionRequest = {
+  external_id: string;
+  idempotency_key: string;
+  provider: string;
+  subscription_type: string;
+  length_days: number;
+  amount_cents: number;
+  currency: string;
+};
+
+export type CancelSubscriptionRequest = {
+  external_id: string;
+  provider: string;
+};
+
 export type UpdateSubscriptionJobData = {
   externalId: string;
   subscriptionType?: string;

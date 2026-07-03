@@ -3,7 +3,12 @@ import type { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import type { Subscription } from './subscription.types';
 import { SubscriptionStatus } from './subscription.types';
-import { findById, findByExternalId, save, update } from './gen/subscriptions.queries';
+import {
+  findById,
+  findByExternalId,
+  save,
+  update,
+} from './gen/subscriptions.queries';
 
 type CreateSubscriptionData = {
   user_id: number;
@@ -20,11 +25,16 @@ export class SubscriptionsRepository {
 
   async findById(id: number): Promise<Subscription | null> {
     const [subscription] = await findById.run({ id }, this.pool);
+
     return (subscription as Subscription) ?? null;
   }
 
   async findByExternalId(externalId: string): Promise<Subscription | null> {
-    const [subscription] = await findByExternalId.run({ externalId }, this.pool);
+    const [subscription] = await findByExternalId.run(
+      { externalId },
+      this.pool,
+    );
+
     return (subscription as Subscription) ?? null;
   }
 
@@ -40,6 +50,7 @@ export class SubscriptionsRepository {
       },
       this.pool,
     );
+
     return subscription as Subscription;
   }
 
@@ -62,6 +73,7 @@ export class SubscriptionsRepository {
       },
       this.pool,
     );
+
     return (subscription as Subscription) ?? null;
   }
 }
