@@ -15,7 +15,8 @@ type CreateSubscriptionData = {
   external_id: string;
   subscription_type: string;
   length_days: number;
-  renew_date: string;
+  start_date: string;
+  end_date: string;
   status?: SubscriptionStatus;
 };
 
@@ -45,7 +46,8 @@ export class SubscriptionsRepository {
         externalId: data.external_id,
         subscriptionType: data.subscription_type,
         lengthDays: data.length_days,
-        renewDate: data.renew_date,
+        startDate: data.start_date,
+        endDate: data.end_date,
         status: data.status ?? SubscriptionStatus.ACTIVE,
       },
       this.pool,
@@ -59,7 +61,9 @@ export class SubscriptionsRepository {
     data: {
       subscriptionType?: string;
       lengthDays?: number;
-      renewDate?: string;
+      startDate?: string;
+      endDate?: string;
+      cancelledAt?: string;
       status?: SubscriptionStatus;
     },
   ): Promise<Subscription | null> {
@@ -68,7 +72,9 @@ export class SubscriptionsRepository {
         externalId,
         subscriptionType: data.subscriptionType ?? null,
         lengthDays: data.lengthDays ?? null,
-        renewDate: data.renewDate ?? null,
+        startDate: data.startDate ?? null,
+        endDate: data.endDate ?? null,
+        cancelledAt: data.cancelledAt ?? null,
         status: data.status ?? null,
       },
       this.pool,

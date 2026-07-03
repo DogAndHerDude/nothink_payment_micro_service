@@ -38,6 +38,8 @@ export type UpdateSubscriptionJobData = {
   externalId: string;
   subscriptionType?: string;
   lengthDays?: number;
-  renewDate?: string;
+  startDate?: string;
+  endDate?: string;
+  cancelledAt?: string;
   status?: SubscriptionStatus;
 };

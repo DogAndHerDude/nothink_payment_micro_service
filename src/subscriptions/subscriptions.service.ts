@@ -98,16 +98,18 @@ export class SubscriptionsService {
       lengthDays: dto.lengthDays,
     });
 
-    const renewDate = new Date();
+    const startDate = new Date();
+    const endDate = new Date();
 
-    renewDate.setDate(renewDate.getDate() + dto.lengthDays);
+    endDate.setDate(endDate.getDate() + dto.lengthDays);
 
     const subscription = await this.subscriptionsRepository.save({
       user_id: userId,
       external_id: providerSubscriptionId,
       subscription_type: dto.subscriptionType,
       length_days: dto.lengthDays,
-      renew_date: renewDate.toISOString().split('T')[0],
+      start_date: startDate.toISOString().split('T')[0],
+      end_date: endDate.toISOString().split('T')[0],
     });
 
     const payment = await this.paymentsService.createRecord({
@@ -185,14 +187,16 @@ export class SubscriptionsService {
       userId,
     });
 
-    const renewDate = new Date();
+    const startDate = new Date();
+    const endDate = new Date();
 
-    renewDate.setDate(renewDate.getDate() + dto.lengthDays);
+    endDate.setDate(endDate.getDate() + dto.lengthDays);
 
     const subscription = await this.subscriptionsRepository.update(dto.externalId, {
       subscriptionType: dto.subscriptionType,
       lengthDays: dto.lengthDays,
-      renewDate: renewDate.toISOString().split('T')[0],
+      startDate: startDate.toISOString().split('T')[0],
+      endDate: endDate.toISOString().split('T')[0],
     });
 
     const payment = await this.paymentsService.createRecord({
@@ -233,6 +237,7 @@ export class SubscriptionsService {
 
     const subscription = await this.subscriptionsRepository.update(externalId, {
       status: SubscriptionStatus.CANCELLED,
+      cancelledAt: new Date().toISOString(),
     });
 
     if (!subscription) throw new BadRequestException(`Subscription ${externalId} not found`);
