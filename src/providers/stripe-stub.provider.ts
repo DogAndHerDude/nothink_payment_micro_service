@@ -10,6 +10,37 @@ import {
   SubscriptionResult,
 } from './payment-provider.interface';
 
+type StripePaymentIntentRequest = {
+  amount: number;
+  currency: string;
+  customer: string;
+  confirm: true;
+  automatic_payment_methods: {
+    enabled: true;
+    allow_redirects: 'never';
+  };
+};
+
+type StripePaymentIntentResponse = {
+  id: string;
+  object: 'payment_intent';
+  amount: number;
+  currency: string;
+  status: 'succeeded' | 'processing' | 'requires_payment_method' | 'requires_action';
+  customer: string;
+  created: number;
+  charges: {
+    object: 'list';
+    data: Array<{
+      id: string;
+      amount: number;
+      currency: string;
+      status: 'succeeded' | 'pending' | 'failed';
+      paid: boolean;
+    }>;
+  };
+};
+
 type StripeSubscriptionRequest = {
   customer: string;
   items: Array<{
@@ -55,8 +86,41 @@ function stripeId(prefix: string): string {
 
 @Injectable()
 export class StripeStubProvider implements IPaymentProvider {
-  async charge(_params: ChargeParams): Promise<ChargeResult> {
-    return { providerTransactionId: stripeId('pi'), status: 'success' };
+  async charge(params: ChargeParams): Promise<ChargeResult> {
+    const request: StripePaymentIntentRequest = {
+      amount: params.amountCents,
+      currency: params.currency.toLowerCase(),
+      customer: `cus_${params.userId}`,
+      confirm: true,
+      automatic_payment_methods: {
+        enabled: true,
+        allow_redirects: 'never',
+      },
+    };
+
+    const response: StripePaymentIntentResponse = {
+      id: stripeId('pi'),
+      object: 'payment_intent',
+      amount: request.amount,
+      currency: request.currency,
+      status: 'succeeded',
+      customer: request.customer,
+      created: Math.floor(Date.now() / 1000),
+      charges: {
+        object: 'list',
+        data: [
+          {
+            id: stripeId('ch'),
+            amount: request.amount,
+            currency: request.currency,
+            status: 'succeeded',
+            paid: true,
+          },
+        ],
+      },
+    };
+
+    return { providerTransactionId: response.id, status: 'success' };
   }
 
   async createSubscription(params: SubscriptionParams): Promise<SubscriptionResult> {

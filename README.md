@@ -1,98 +1,103 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# payment-api
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A gRPC microservice for managing payments and subscriptions. It communicates exclusively over gRPC and identifies callers via a short-lived internal JWT passed in the `authorization` metadata key.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Architecture overview
 
-## Description
+- **Transport**: gRPC (port `5000` by default, configurable via `GRPC_PORT`)
+- **Auth**: Internal JWT issued by the calling service, verified on every RPC call. The token's `sub` claim is the user ID.
+- **Database**: PostgreSQL via [pgtyped](https://pgtyped.dev/) for fully typed SQL queries.
+- **Queue**: BullMQ backed by Redis. Payment and subscription update events arrive as jobs and are processed by the respective consumers.
+- **Providers**: Stripe and PayPal are supported. Both are currently stubs that model the real API request/response shapes.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Proto contract
 
-## Project setup
+The gRPC service definition lives in [`proto/payments.proto`](proto/payments.proto). It defines two services:
 
-```bash
-$ npm install
-```
+- `PaymentsService` — `CreatePayment`
+- `SubscriptionsService` — `CreateSubscription`, `ModifySubscription`, `CancelSubscription`
 
-## Compile and run the project
+## Local development
+
+### Prerequisites
+
+- Node.js 20+
+- Docker (for the local service dependencies)
+
+### Infrastructure
+
+Postgres and Redis are run via Docker Compose. The app container is also defined there but you typically run it locally with `npm run start:dev` instead.
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# Start Postgres and Redis
+docker compose up postgres redis -d
 ```
 
-## Run tests
+The Compose file exists to ensure parity between local development and deployed environments — both services are pinned to specific versions (`postgres:17-alpine`, `redis:7-alpine`) and include healthchecks so dependent services only start once they're ready.
+
+### Environment
+
+Copy the example env file and adjust if needed:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+cp .env.example .env
 ```
 
-## Deployment
+| Variable       | Description                                      | Default                                              |
+|----------------|--------------------------------------------------|------------------------------------------------------|
+| `DATABASE_URL` | PostgreSQL connection string                     | `postgresql://postgres:postgres@localhost:5432/payment_api` |
+| `JWT_SECRET`   | Secret used to verify incoming internal JWTs     | `dev-secret`                                         |
+| `GRPC_PORT`    | Port the gRPC server listens on                  | `5000`                                               |
+| `REDIS_URL`    | Redis connection string for BullMQ               | `redis://localhost:6379`                             |
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Install dependencies
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm install
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### Database migrations
 
-## Resources
+Migrations are managed with [node-pg-migrate](https://salsita.github.io/node-pg-migrate/). Migration files live in [`migrations/`](migrations/).
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+# Apply all pending migrations
+npm run db:migrate
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+# Roll back the most recent migration
+npm run db:migrate:down
+```
 
-## Support
+Migrations must be run before starting the app for the first time and whenever new migration files are added.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### SQL codegen
 
-## Stay in touch
+SQL queries are written in [`src/**/queries/*.sql`](src/) and typed with [pgtyped](https://pgtyped.dev/). Generated types are committed to the repository under `src/**/gen/`.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```bash
+npm run db:codegen
+```
 
-## License
+Run this after modifying any `.sql` file. It requires a running database with the latest migrations applied. The generated files should be committed alongside the SQL changes — they are the source of truth for query parameter and return types throughout the codebase.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### Start the server
+
+```bash
+# Development (watch mode)
+npm run start:dev
+
+# Production build then start
+npm run build
+npm run start:prod
+```
+
+## BullMQ consumers
+
+Two consumers process incoming webhook-style updates from payment providers:
+
+- **`payments` queue** — updates payment status by `external_id`
+- **`subscriptions` queue** — updates subscription fields (`status`, `subscriptionType`, `lengthDays`, `renewDate`) by `external_id`
+
+Both queues are configured with 5 retry attempts, exponential backoff starting at 1 s, and `removeOnFail: false` so failed jobs are retained for inspection. Each failed attempt is logged with the error reason and current attempt count.
+
+Job data types are exported from the respective `*.types.ts` files (`UpdatePaymentJobData`, `UpdateSubscriptionJobData`) for use by the enqueuing service.

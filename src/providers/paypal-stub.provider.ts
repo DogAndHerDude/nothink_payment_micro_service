@@ -10,6 +10,32 @@ import {
   SubscriptionResult,
 } from './payment-provider.interface';
 
+type PayPalOrderRequest = {
+  intent: 'CAPTURE';
+  purchase_units: Array<{
+    reference_id: string;
+    amount: { currency_code: string; value: string };
+  }>;
+};
+
+type PayPalCaptureResponse = {
+  id: string;
+  status: 'COMPLETED' | 'APPROVED' | 'CREATED' | 'PAYER_ACTION_REQUIRED';
+  purchase_units: Array<{
+    reference_id: string;
+    payments: {
+      captures: Array<{
+        id: string;
+        status: 'COMPLETED' | 'DECLINED' | 'PARTIALLY_REFUNDED';
+        amount: { currency_code: string; value: string };
+        final_capture: boolean;
+        create_time: string;
+        update_time: string;
+      }>;
+    };
+  }>;
+};
+
 type PayPalSubscriptionRequest = {
   plan_id: string;
   quantity: '1';
@@ -66,8 +92,48 @@ function paypalCaptureId(): string {
 
 @Injectable()
 export class PaypalStubProvider implements IPaymentProvider {
-  async charge(_params: ChargeParams): Promise<ChargeResult> {
-    return { providerTransactionId: paypalCaptureId(), status: 'success' };
+  async charge(params: ChargeParams): Promise<ChargeResult> {
+    const now = new Date().toISOString();
+
+    const request: PayPalOrderRequest = {
+      intent: 'CAPTURE',
+      purchase_units: [
+        {
+          reference_id: `user_${params.userId}`,
+          amount: {
+            currency_code: params.currency,
+            value: (params.amountCents / 100).toFixed(2),
+          },
+        },
+      ],
+    };
+
+    const response: PayPalCaptureResponse = {
+      id: paypalCaptureId(),
+      status: 'COMPLETED',
+      purchase_units: [
+        {
+          reference_id: request.purchase_units[0].reference_id,
+          payments: {
+            captures: [
+              {
+                id: paypalCaptureId(),
+                status: 'COMPLETED',
+                amount: request.purchase_units[0].amount,
+                final_capture: true,
+                create_time: now,
+                update_time: now,
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    return {
+      providerTransactionId: response.purchase_units[0].payments.captures[0].id,
+      status: 'success',
+    };
   }
 
   async createSubscription(params: SubscriptionParams): Promise<SubscriptionResult> {
