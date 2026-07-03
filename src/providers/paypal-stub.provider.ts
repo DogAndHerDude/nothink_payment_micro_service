@@ -10,22 +10,130 @@ import {
   SubscriptionResult,
 } from './payment-provider.interface';
 
+type PayPalSubscriptionRequest = {
+  plan_id: string;
+  quantity: '1';
+  subscriber: {
+    email_address: string;
+  };
+  application_context: {
+    shipping_preference: 'NO_SHIPPING';
+  };
+};
+
+type PayPalSubscriptionResponse = {
+  id: string;
+  status: 'ACTIVE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED' | 'APPROVAL_PENDING';
+  plan_id: string;
+  start_time: string;
+  quantity: '1';
+  subscriber: {
+    email_address: string;
+  };
+  billing_info: {
+    outstanding_balance: { currency_code: string; value: string };
+    cycle_executions: Array<{
+      tenure_type: 'REGULAR' | 'TRIAL';
+      sequence: number;
+      cycles_completed: number;
+    }>;
+    last_payment: {
+      amount: { currency_code: string; value: string };
+      time: string;
+      capture_id: string;
+    };
+    next_billing_time: string;
+    failed_payments_count: number;
+  };
+  create_time: string;
+  update_time: string;
+};
+
+function paypalSubId(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const rand = Array.from({ length: 13 }, () =>
+    chars[Math.floor(Math.random() * chars.length)],
+  ).join('');
+  return `I-${rand}`;
+}
+
+function paypalCaptureId(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return Array.from({ length: 17 }, () =>
+    chars[Math.floor(Math.random() * chars.length)],
+  ).join('');
+}
+
 @Injectable()
 export class PaypalStubProvider implements IPaymentProvider {
   async charge(_params: ChargeParams): Promise<ChargeResult> {
-    return { providerTransactionId: `paypal_${Date.now()}`, status: 'success' };
+    return { providerTransactionId: paypalCaptureId(), status: 'success' };
   }
 
-  async createSubscription(_params: SubscriptionParams): Promise<SubscriptionResult> {
+  async createSubscription(params: SubscriptionParams): Promise<SubscriptionResult> {
+    const now = new Date().toISOString();
+    const nextBilling = new Date(
+      Date.now() + params.lengthDays * 86400 * 1000,
+    ).toISOString();
+
+    const request: PayPalSubscriptionRequest = {
+      plan_id: `P-${params.subscriptionType.toUpperCase().replace(/\s+/g, '_')}`,
+      quantity: '1',
+      subscriber: {
+        email_address: `user_${params.userId}@stub.local`,
+      },
+      application_context: {
+        shipping_preference: 'NO_SHIPPING',
+      },
+    };
+
+    const captureId = paypalCaptureId();
+
+    const response: PayPalSubscriptionResponse = {
+      id: paypalSubId(),
+      status: 'ACTIVE',
+      plan_id: request.plan_id,
+      start_time: now,
+      quantity: '1',
+      subscriber: {
+        email_address: request.subscriber.email_address,
+      },
+      billing_info: {
+        outstanding_balance: {
+          currency_code: params.currency,
+          value: '0.00',
+        },
+        cycle_executions: [
+          {
+            tenure_type: 'REGULAR',
+            sequence: 1,
+            cycles_completed: 1,
+          },
+        ],
+        last_payment: {
+          amount: {
+            currency_code: params.currency,
+            value: (params.amountCents / 100).toFixed(2),
+          },
+          time: now,
+          capture_id: captureId,
+        },
+        next_billing_time: nextBilling,
+        failed_payments_count: 0,
+      },
+      create_time: now,
+      update_time: now,
+    };
+
     return {
-      providerSubscriptionId: `paypal_sub_${Date.now()}`,
-      providerTransactionId: `paypal_txn_${Date.now()}`,
+      providerSubscriptionId: response.id,
+      providerTransactionId: response.billing_info.last_payment.capture_id,
       status: 'success',
     };
   }
 
   async modifySubscription(_params: ModifySubscriptionParams): Promise<ModifySubscriptionResult> {
-    return { providerTransactionId: `paypal_txn_${Date.now()}`, status: 'success' };
+    return { providerTransactionId: paypalCaptureId(), status: 'success' };
   }
 
   async cancelSubscription(_params: CancelSubscriptionParams): Promise<void> {}
